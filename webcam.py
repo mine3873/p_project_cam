@@ -5,8 +5,12 @@ import numpy as np
 from kalman_filter import KalmanFilter1D
 
 model = YOLO("yolov8n.pt")
-model.export(format="onnx", imgsz=640, half=False, device="cpu")
-onnx_model = YOLO("yolov8n.onnx", task="detect")
+#model.export(format="onnx", imgsz=640, half=False, device="cpu")
+#onnx_model = YOLO("yolov8n.onnx", task="detect")
+model.export(format='openvino')
+onnx_model = YOLO('yolov8n_openvino_model/', task='detect')
+
+
 
 H = np.load("homography_matrix.npy")
 kf = KalmanFilter1D(process_noise=1e-4, measurement_noise=1e-2, initial_est_error=1.0)
@@ -15,6 +19,7 @@ kf = KalmanFilter1D(process_noise=1e-4, measurement_noise=1e-2, initial_est_erro
 print(f"H : {H}")
 
 cap = cv2.VideoCapture(1)
+cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
 if not cap.isOpened():
     print("Error: Could not open webcam.")
@@ -62,7 +67,7 @@ while True:
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
             cv2.circle(frame, (u, v), 6, (0, 0, 255), -1)
 
-            iinfo = f"Pos: {X_m:.2f}, {Y_m:.2f} m | Dist: {distance_smooth:.2f} m | Conf: {conf:.2f}"
+            iinfo = f"Pos: {X_m:.2f}, {Y_m:.2f} | Dist: {distance_smooth:.2f} m | Conf: {conf:.2f}"
             cv2.putText(frame, iinfo, (x1, max(y1 - 10, 20)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
 
 
@@ -74,6 +79,10 @@ while True:
 cap.release()
 cv2.destroyAllWindows()
 
+def check_device(model, frame=None):
+    if frame is None:
+        model(np.zeros((640, 640, 3), dtype=np.uint8), verbose=False)
 
+    print("device:", model.predictor.device)
 
 
