@@ -23,6 +23,8 @@ def main():
     print(f"permitted error: {MAX_SYNC_DIFF_MS:.1f} ms")
     print("Svae: 's', Quit: 'q'")
 
+    
+
     try:
         while True:
             f0, ts0, seq0 = cam0.get_latest()

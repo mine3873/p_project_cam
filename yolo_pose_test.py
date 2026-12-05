@@ -11,7 +11,9 @@ def pixel_to_world(u, v, H_matrix):
     world_pt = cv2.perspectiveTransform(pixel_pt, H_matrix)
     return float(world_pt[0][0][0]), float(world_pt[0][0][1])
 
-cap = cv2.VideoCapture(0)
+cap = cv2.VideoCapture(1)
+cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
 
 while True:
     ret, frame = cap.read()

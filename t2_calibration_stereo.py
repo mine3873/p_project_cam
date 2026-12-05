@@ -2,8 +2,8 @@ import glob
 import os
 import cv2
 import numpy as np
+from t0_threadedCamera import BOARD_SIZE
 
-BOARD_SIZE = (9, 6)      
 SQUARE_SIZE = 0.025          # m (25mm -> 0.025)
 IMAGE_DIR = "calib_stereo_sync"
 OUT_FILE = "stereo_params.npz"

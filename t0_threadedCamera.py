@@ -6,9 +6,9 @@ CAM_0_IDX = 1
 CAM_1_IDX = 2
 WIDTH = 640
 HEIGHT = 480
-MAX_SYNC_DIFF_MS = 25.0
+MAX_SYNC_DIFF_MS = 50.0
 
-BOARD_SIZE = (9, 6) 
+BOARD_SIZE = (8, 6) 
 SAVE_DIR = "calib_stereo_sync"
 
 class ThreadedCamera:
@@ -20,9 +20,9 @@ class ThreadedCamera:
 
         self.cap = cv2.VideoCapture(self.cam_index)
         if self.cap.isOpened():
-            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
             self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+            self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
         self._lock = threading.Lock()

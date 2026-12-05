@@ -10,11 +10,8 @@ model = YOLO("yolov8n.pt")
 model.export(format='openvino')
 onnx_model = YOLO('yolov8n_openvino_model/', task='detect')
 
-
-
 H = np.load("homography_matrix.npy")
 kf = KalmanFilter1D(process_noise=1e-4, measurement_noise=1e-2, initial_est_error=1.0)
-
 
 print(f"H : {H}")
 
