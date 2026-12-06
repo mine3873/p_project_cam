@@ -11,6 +11,10 @@ from t0_threadedCamera import (
     HEIGHT,
     MAX_SYNC_DIFF_MS,
 )
+import requests
+
+SERVER_URL = "http://<데스크탑_TAILSCALE_IP>:8000/pose_stereo"
+_session = requests.Session()
 
 IMGSZ = 320
 INFER_STRIDE = 2
@@ -61,6 +65,32 @@ class KalmanFilter1D:
 
         return float(self.x[0, 0])
 
+def get_remote_wrists_uvs(
+    f0: np.ndarray,
+    f1: np.ndarray,
+    timeout: float = 0.5,
+) -> tuple[dict[str, list[tuple[float, float]]], dict[str, list[tuple[float, float]]]]:
+    empty = {"left": [], "right": []}
+    ok0, buf0 = cv2.imencode(".jpg", f0, [cv2.IMWRITE_JPEG_QUALITY, 75])
+    ok1, buf1 = cv2.imencode(".jpg", f1, [cv2.IMWRITE_JPEG_QUALITY, 75])
+    if not (ok0 and ok1):
+        return empty, empty
+
+    try:
+        files = {
+            "img0": ("f0.jpg", buf0.tobytes(), "image/jpeg"),
+            "img1": ("f1.jpg", buf1.tobytes(), "image/jpeg"),
+        }
+        res = _session.post(SERVER_URL, files=files, timeout=timeout)
+        if res.status_code == 200:
+            data = res.json()
+            w0s = {k: [(float(x), float(y)) for x, y in v] for k, v in data["w0s"].items()}
+            w1s = {k: [(float(x), float(y)) for x, y in v] for k, v in data["w1s"].items()}
+            return w0s, w1s
+    except requests.exceptions.RequestException:
+        pass
+
+    return empty, empty
 
 def undistort_pt(uv: tuple[float, float], K: np.ndarray, D: np.ndarray) -> tuple[float, float]:
     pts = np.array([[[uv[0], uv[1]]]], dtype=np.float32)
@@ -373,7 +403,7 @@ def main_multiple(
     if "F" not in params:
         raise KeyError("'F' 행렬이 stereo_params.npz에 없습니다. 캘리브레이션 저장 키를 확인.")
 
-    model = YOLO(POSE_MODEL_PATH)
+    #model = YOLO(POSE_MODEL_PATH)
     kf = KalmanFilter1D(process_noise=1e-3, measurement_noise=0.05)
 
     cam0 = ThreadedCamera(CAM_0_IDX, WIDTH, HEIGHT, name="Cam0")
@@ -427,7 +457,7 @@ def main_multiple(
             is_synced = dt_ms <= MAX_SYNC_DIFF_MS
 
             should_infer = (frame_idx % max(1, INFER_STRIDE) == 0)
-            if should_infer:
+            """if should_infer:
                 if executor is not None:
                     fut0 = executor.submit(get_wrists_uvs, f0, model, CONF_THRES, IMGSZ)
                     fut1 = executor.submit(get_wrists_uvs, f1, model, CONF_THRES, IMGSZ)
@@ -438,8 +468,13 @@ def main_multiple(
                     w1s = get_wrists_uvs(f1, model, CONF_THRES, IMGSZ)
                 last_w0s, last_w1s = w0s, w1s
             else:
+                w0s, w1s = last_w0s, last_w1s"""
+            if should_infer:
+                w0s, w1s = get_remote_wrists_uvs(f0, f1)
+                last_w0s, last_w1s = w0s, w1s
+            else:
                 w0s, w1s = last_w0s, last_w1s
-
+                
             frame_idx += 1
 
             vis0 = f0.copy()
